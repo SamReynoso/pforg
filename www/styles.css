@@ -1,0 +1,153 @@
+:root {
+  /* Base */
+  --bg: #0c030b;
+  --fg: #2ac985;
+  --fg-alt: #c5b9ff;
+
+  /* Semantic */
+  --function: #70aee5;
+  --variable: #e6a16a;
+  --type: #65b84f;
+  --keyword: #ec8686;
+  --preproc: #c6bc31;
+
+  /* Statements */
+  --statement: #f688d2;
+  --repeat: #dc7abc;
+  --conditional: #c66daa;
+  --operator: #a5818a;
+
+  /* Literals */
+  --string: #cce600;
+  --character: #8ae588;
+  --boolean: #dc94ee;
+  --number: #f9f909;
+  --constant: #b299f2;
+
+  /* Misc */
+  --error: #ef5a50;
+  --builtin: #e9e086;
+  --directory: #70aee5;
+  --delimiter: #9f889f;
+
+  --comment: #808080;
+  --todo: #808000;
+
+  --selection: #292929;
+  --cursorline: #181818;
+}
+html,
+body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family:
+        "JetBrains Mono",
+        "Fira Code",
+        monospace;
+}
+
+::selection {
+    background: var(--selection);
+}
+
+a {
+    color: var(--function);
+}
+
+a:hover {
+    text-decoration: none;
+}
+a:visited {
+    color: var(--fg-alt);
+}
+
+h1,
+h2,
+h3 {
+    color: var(--statement);
+}
+
+strong {
+    color: var(--string);
+}
+
+em {
+    color: var(--boolean);
+}
+
+code {
+    color: var(--string);
+    background: rgba(204, 230, 0, 0.08);
+    border: 1px solid rgba(204, 230, 0, 0.2);
+}
+
+pre {
+    background: var(--cursorline);
+    border-left: 3px solid var(--function);
+    padding: 1rem;
+}
+
+blockquote {
+    border-left: 4px solid var(--conditional);
+    color: var(--fg-alt);
+}
+
+hr {
+    border-color: var(--delimiter);
+}
+
+.card {
+    background: #140813;
+    border: 1px solid #281728;
+    border-radius: 10px;
+    padding: 1rem;
+}
+
+.card-title {
+    color: var(--statement);
+}
+
+.card:hover {
+    border-color: var(--function);
+    box-shadow:
+        0 0 20px rgba(112, 174, 229, 0.15),
+        0 0 40px rgba(42, 201, 133, 0.08);
+}
+
+button {
+      background: transparent;
+      color: var(--fg);
+      border: 1px solid var(--fg);
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 150ms ease;
+}
+
+button:hover {
+    background: var(--fg);
+    color: var(--bg);
+    box-shadow: 0 0 16px rgba(42, 201, 133, 0.4);
+}
+
+button.secondary {
+    color: var(--fg-alt);
+    border-color: var(--fg-alt);
+}
+
+button.secondary:hover {
+    background: var(--fg-alt);
+    color: var(--bg);
+}
+
+.token.keyword     { color: var(--keyword); }
+.token.function    { color: var(--function); }
+.token.string      { color: var(--string); }
+.token.number      { color: var(--number); }
+.token.boolean     { color: var(--boolean); }
+.token.comment     { color: var(--comment); }
+.token.operator    { color: var(--operator); }
+.token.constant    { color: var(--constant); }
+.token.variable    { color: var(--variable); }
+.token.class-name  { color: var(--type); }
+.token.builtin     { color: var(--builtin); }
