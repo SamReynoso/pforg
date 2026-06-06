@@ -1,22 +1,26 @@
-#
-#
-#
-
-
+import os
+import sys
 import uuid
+import requests
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+
+from src.chat import chat
+
+from typing import Optional
 from pydantic import UUID4, BaseModel
-import requests
-
-from typing import Optional, Union
 
 
-WEB_ROOT="www"
-WEB_MOUNT="/"
+WEB_ROOT = "www"
+WEB_MOUNT = "/"
+DEFAULT_MODEL = "qwen2.5-coder"
+TTS_DAEMON_PATH = "/tmp/pfpipes/tts-daemon"
+PROVIDER_REQUEST_PATH = "http://localhost:11434/api/generate"
+
 
 app = FastAPI()
+
 
 class HealthCheckRequest(BaseModel):
     client_name: str
@@ -48,34 +52,72 @@ class ChatResponse(BaseModel):
     message: str
 
 
+def try_to_speak_nonblocking(text: str):
+    pipe_fd = os.open( TTS_DAEMON_PATH, os.O_WRONLY | os.O_NONBLOCK)
+    try:
+        os.write(pipe_fd, text.encode())
+        ret = 0
+    except BlockingIOError:
+        sys.stderr.write("Pipe is currently unavailable.")
+        ret = 1
+    os.close(pipe_fd)
+    return ret
+
+
+@chat.wrap_provider()
+def ask_ollama(prompt, model=DEFAULT_MODEL, **_):
+    response = requests.post(
+        PROVIDER_REQUEST_PATH,
+        json={
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+        },
+        timeout=300,
+    )
+
+    response.raise_for_status()
+
+    text_response = response.json()["response"]
+
+    # TODO: Move this.
+    try_to_speak_nonblocking(text_response)
+
+    return text_response
+
+
+def load_chat(instance, chat_id: UUID4):
+    # Does nothing at the moment.
+    history = {
+            'version': 'handmaid',
+            'chat_id': chat_id,
+            'convo': [],
+            'latest': None,
+            'status': 'ongoing', 
+        }
+    instance.load(history)
+
+
+
 @app.post("/api/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest) -> ChatResponse:
-
-    def get_message_id(chat_id: UUID4) -> int | None:
-        if str(chat_id)[0] == "z":
-            return None
-        return 1
-
-    def get_reply(query: str, chat_id: UUID4) -> Union[str, None]:
-        if str(chat_id)[0] == query[0].lower():
-            return None
-        return 'hello'
-
+async def chat_(request: ChatRequest) -> ChatResponse:
 
     def chat_continued(req: ChatRequest) -> ChatResponse:
         assert req.chat_id
-        message_id = get_message_id(req.chat_id)
-        if message_id:
-            message = get_reply(req.query, req.chat_id)
-            if message:
-                status="ok"
-            else:
-                message = "Chat failed to respond"
-                status = "faild-to-respond"
+
+        load_chat(chat, req.chat_id)
+        ask_ollama(req.query, chat_id=req.chat_id)
+        latest = chat.latest
+
+        if latest:
+            message_id = latest['id']
+            status = "ok"
+            message = latest['resp']
         else:
             message_id = -1
-            status = "id-not-found"
-            message = "Faild to get chat."
+            message = "Chat failed to respond"
+            status = "faild-to-respond"
+
         return ChatResponse(
                 id=message_id,
                 chat_id=req.chat_id,
@@ -83,45 +125,21 @@ async def chat(request: ChatRequest) -> ChatResponse:
                 message=message,
                 )
 
-    def get_new_response(query: str) -> str | None:
-        prompt = f'''
-        {query}
-
-        '''
-        response = requests.post(
-                "http://localhost:11434/api/generate",
-                json={
-                    "model": "qwen3-coder",
-                    "prompt": prompt,
-                    "stream": False,
-                    },
-                timeout=300,
-                )
-
-        response.raise_for_status()
-
-        data = response.json()
-        resp = data.get("response", None)
-        if resp:
-            with open("/tmp/pfpipes/tts-daemon", "w") as pipe:
-                pipe.write(resp)
-        return resp
-
-    def start_new_chat(req: str) -> tuple[str, UUID4] | tuple[None, UUID4]:
-        chat_id = uuid.uuid4()
-        message = get_new_response(req)
-        if message:
-            return message, chat_id
-        return None, chat_id
-
     def chat_start(req: ChatRequest) -> ChatResponse:
-        message_id = 1
-        message, chat_id = start_new_chat(req.query)
-        if message:
+
+        ask_ollama(req.query)
+        latest = chat.latest
+
+        if latest:
+            message_id = latest['id']
+            message = latest['resp']
             status = "ok"
         else:
+            message_id = -1
+            message = "Faild to start new chat."
             status = "faild-to-create"
-            message = "Faild to start new chat"
+
+        chat_id = uuid.uuid4()
         return ChatResponse(
                 id=message_id,
                 chat_id=chat_id,

@@ -78,17 +78,76 @@ export class ChatView extends LitElement
         }
     }
 
+
+    renderMessage(msg)
+    {
+        const parts = [];
+        const regex = /```(\w+)?\n([\s\S]*?)```/g;
+        let lastIndex = 0;
+        let match;
+
+        while ((match = regex.exec(msg)) !== null)
+        {
+            if (match.index > lastIndex)
+            {
+                parts.push(
+                    {
+                        type: 'text',
+                        content: msg.slice(lastIndex, match.index),
+                    }
+                );
+            }
+            parts.push(
+                {
+                    type: 'code',
+                    language: match[1] || 'text',
+                    content: match[2],
+                }
+            );
+            lastIndex = regex.lastIndex;
+        }
+
+    if (lastIndex < msg.length)
+        {
+            parts.push(
+                {
+                    type: 'text',
+                    content: msg.slice(lastIndex),
+                }
+            );
+        }
+
+    return parts.map(part => {
+
+        if (part.type === 'code') 
+        {
+            return html`
+                <pre class="code-block">
+                    <code>
+${part.content}
+                    </code>
+                </pre>
+            `;
+        }
+
+        return html`
+            <div class="chat-text">
+                ${part.content}
+            </div>
+        `;
+    });
+}
+
     render()
     {
         return html`
     <div class="chat-window">
         ${this.messages.map(msg => html`
-
         <div class="message">
-            <pre>
-                ${msg}
-            </pre>
-        </div>`)}
+            ${this.renderMessage(msg)}
+        </div>
+        `)}
+
 
     </div>
 
