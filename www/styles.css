@@ -36,6 +36,16 @@
   --selection: #292929;
   --cursorline: #181818;
 }
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
 html,
 body {
     background: var(--bg);
@@ -44,6 +54,7 @@ body {
         "JetBrains Mono",
         "Fira Code",
         monospace;
+    font-size: 1.1rem;
 }
 
 ::selection {
@@ -94,6 +105,32 @@ blockquote {
 
 hr {
     border-color: var(--delimiter);
+}
+
+aside.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 10rem;
+    padding: 2rem;
+    height: 100vh;
+    border-right: 1px solid var(--comment);
+}
+
+aside.sidebar ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+div.container {
+    margin-left: 10rem;
+    padding: 1rem;
+}
+
+app-shell {
+    margin: auto;
 }
 
 .card {

@@ -1,6 +1,6 @@
-from src.register_base_class import BaseRegister
+from src.abs import BaseRegister
 
-from typing import Callable, Union
+from typing import Callable, Dict, Union
 
 
 type Decorator = Callable
@@ -8,24 +8,24 @@ type Decorator = Callable
 
 class ChatHistory(BaseRegister):
     def __init__(self) -> None:
-        self._history = None
         self._history_init = None
         self._logger = None
         self._formatter = None
         self._recap = None
+        self._active = None
+
+    def load(self, chat_id: str):
+        self._active = chat_id
 
     @property
-    def latest(self) -> Union[dict, None]:
-        if self._history is None:
-            return None
-        return self._history['latest']
+    def history(self) -> Union[Dict, None]:
+        assert callable(self._history_init)
+        return self._history_init(chat_id=self._active)
 
     @property
-    def history(self):
-        if self._history is None:
-            assert self._history_init
-            self._history = self._history_init()
-        return self._history
+    def latest(self) -> Union[Dict, None]:
+        assert isinstance(self.history, dict)
+        return self.history['latest']
 
     @property
     def logger(self):
@@ -56,14 +56,12 @@ class ChatHistory(BaseRegister):
 
     def wrap_provider(self) -> Decorator:
         def decorator(func):
-            def wrapper(prompt: str, **kwargs):
-                self.logger(prompt, self.history)
-                message = self.formatter(self.history)
-                resp = func(message, **kwargs)
-                self.recap(resp, self.history)
-                return self.history
+            def wrapper(prompt: str, *args, **kwargs):
+                history = self.history
+                self.logger(prompt, history)
+                message = self.formatter(history)
+                resp = func(message, *args, **kwargs)
+                self.recap(resp, history)
+                return resp
             return wrapper
         return decorator
-
-    def load(self, history_data: dict):
-        self._history = history_data

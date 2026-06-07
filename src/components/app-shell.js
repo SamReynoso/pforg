@@ -10,13 +10,13 @@ export class AppShell extends LitElement {
 
   static styles = css`
     :host {
-      display: block;
-      padding: 1rem;
+        width: 600px;
+        display: block;
+        padding: 1rem;
     }
   `;
 
   render() {
-    console.log('rendering app shell');
 
     return html`
     <h2>PfChat</h2>
@@ -26,6 +26,7 @@ export class AppShell extends LitElement {
 
       <chat-view></chat-view>
     `;
+
   }
 }
 

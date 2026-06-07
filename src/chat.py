@@ -1,10 +1,16 @@
-from typing import Dict, List, Optional
 import uuid
 
 from pydantic import BaseModel
 
-from src.chat_history import ChatHistory
+from src.side_effects import (
+        send_to_tts_service,
+        read_history_from_file,
+        write_history_to_file,
+        )
+from src.history import ChatHistory
 from src.build_prompt import build_prompt 
+
+from typing import Dict, List, Optional, Union
 
 
 chat = ChatHistory()
@@ -23,14 +29,25 @@ class HandMaidSchema(BaseSchema):
 
 
 @chat.add_history_init()
-def init():
-    history = HandMaidSchema(
-            chat_id=str(uuid.uuid4()),
-            convo=[],
-            latest=None,
-            status='initialized'
-            )
-    return history.model_dump()
+def init(chat_id: Optional[str]) -> Union[Dict, None]:
+    if chat_id:
+        history = read_history_from_file(chat_id)
+        if history is None:
+            raise RuntimeError("Could not get chat history from filesystem.")
+        return history
+    else:
+        chat_id = str(uuid.uuid4())
+
+        history = HandMaidSchema(
+                chat_id=chat_id,
+                convo=[],
+                latest=None,
+                status='initialized'
+                )
+
+        chat.load(chat_id)
+
+        return history.model_dump()
 
 
 class Repartee(BaseModel):
@@ -42,19 +59,22 @@ class Repartee(BaseModel):
 
 
 @chat.add_logger()
-def log(prompt: str, history: dict):
-    history['status'] = 'prompted'
+def log(prompt: str, history: dict) -> None:
+    if history['latest']:
+        history['convo'].append(history['latest'])
     latest = Repartee(
-            id = len(history['convo']),
-            chat_id = history['chat_id'],
-            prompt =  prompt,
-            status = 'prompted',
+            id=len(history['convo']) + 1,
+            chat_id=history['chat_id'],
+            prompt=prompt,
+            resp=None,
+            status='pending',
             )
     history['latest'] = latest.model_dump()
+    history['status'] = 'pending'
 
 
 @chat.add_formatter() 
-def formatter(history: dict):
+def formatter(history: dict) -> str:
     return build_prompt(history)
 
 
@@ -62,5 +82,8 @@ def formatter(history: dict):
 def recap(resp: str, history: dict) -> None:
     latest = history['latest']
     latest['resp'] = resp
-    history['convo'].append(latest)
     history['status'] = 'ok'
+
+    write_history_to_file(history)
+    send_to_tts_service(latest['resp'])
+

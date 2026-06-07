@@ -90,7 +90,12 @@ class ChatView extends i
     static styles = i$3`
     :host { display: block; padding: 1rem; }
 
-    .chat-window { border: 1px solid #444; min-height: 300px; padding: 1rem; margin-bottom: 1rem; overflow-y: auto; }
+    .chat-window {
+        border: 1px solid var(--comment);
+        min-height: 400px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        overflow-y: auto; }
 
     .message { margin-bottom: 0.5rem; }
 
@@ -110,13 +115,13 @@ class ChatView extends i
         },
     };
 
-
     constructor ()
     {
         super();
         this.messages = [];
         this.input = '';
         this.client = new ApiClient();
+        this.chat_id = null;
     }
 
     onInput(event) { this.input = event.target.value; }
@@ -133,7 +138,7 @@ class ChatView extends i
         const data = await this.client.post(
             '/api/chat',
             {
-                chat_id: null,
+                chat_id: this.chat_id,
                 query: text
             }
         );
@@ -144,7 +149,10 @@ class ChatView extends i
             this.messages = [ ...this.messages, 'Server: connection failed' ];
         }
         else if (data.status === "ok") {
-            console.warn(data.status);
+            if (!this.chat_id) {
+                this.chat_id = data.chat_id;
+                console.log("message for chat:", this.chat_id);
+            }
             this.messages = [ ...this.messages, `Server: ${data.message}`, ];
         } 
         else
@@ -251,13 +259,13 @@ class AppShell extends i {
 
   static styles = i$3`
     :host {
-      display: block;
-      padding: 1rem;
+        width: 600px;
+        display: block;
+        padding: 1rem;
     }
   `;
 
   render() {
-    console.log('rendering app shell');
 
     return b`
     <h2>PfChat</h2>
@@ -267,6 +275,7 @@ class AppShell extends i {
 
       <chat-view></chat-view>
     `;
+
   }
 }
 

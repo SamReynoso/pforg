@@ -8,7 +8,12 @@ export class ChatView extends LitElement
     static styles = css`
     :host { display: block; padding: 1rem; }
 
-    .chat-window { border: 1px solid #444; min-height: 300px; padding: 1rem; margin-bottom: 1rem; overflow-y: auto; }
+    .chat-window {
+        border: 1px solid var(--comment);
+        min-height: 400px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        overflow-y: auto; }
 
     .message { margin-bottom: 0.5rem; }
 
@@ -28,13 +33,13 @@ export class ChatView extends LitElement
         },
     };
 
-
     constructor ()
     {
         super();
         this.messages = [];
         this.input = '';
         this.client = new ApiClient();
+        this.chat_id = null;
     }
 
     onInput(event) { this.input = event.target.value; }
@@ -51,18 +56,21 @@ export class ChatView extends LitElement
         const data = await this.client.post(
             '/api/chat',
             {
-                chat_id: null,
+                chat_id: this.chat_id,
                 query: text
             }
         );
         console.log(data)
 
         if (!data) {
-            console.error(error);
+            console.error('No response received');
             this.messages = [ ...this.messages, 'Server: connection failed' ];
         }
         else if (data.status === "ok") {
-            console.warn(data.status)
+            if (!this.chat_id) {
+                this.chat_id = data.chat_id;
+                console.log("message for chat:", this.chat_id)
+            }
             this.messages = [ ...this.messages, `Server: ${data.message}`, ];
         } 
         else
