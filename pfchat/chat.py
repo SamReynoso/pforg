@@ -2,13 +2,13 @@ import uuid
 
 from pydantic import BaseModel
 
-from src.side_effects import (
+from pfchat.side_effects import (
         send_to_tts_service,
         read_history_from_file,
         write_history_to_file,
         )
-from src.history import ChatHistory
-from src.build_prompt import build_prompt 
+from pfchat.history import ChatHistory
+from pfchat.build_prompt import build_prompt 
 
 from typing import Dict, List, Optional, Union
 
@@ -33,7 +33,7 @@ def init(chat_id: Optional[str]) -> Union[Dict, None]:
     if chat_id:
         history = read_history_from_file(chat_id)
         if history is None:
-            raise RuntimeError("Could not get chat history from filesystem.")
+            raise RuntimeError("Could not read chat history from filesystem.")
         return history
     else:
         chat_id = str(uuid.uuid4())

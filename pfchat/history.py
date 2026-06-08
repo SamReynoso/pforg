@@ -1,4 +1,4 @@
-from src.abs import BaseRegister
+from pfchat.abs import BaseRegister
 
 from typing import Callable, Dict, Union
 

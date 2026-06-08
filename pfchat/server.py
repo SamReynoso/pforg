@@ -3,16 +3,11 @@ import requests
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from src.chat import chat
+from pfchat.chat import chat
+from pfchatrc import config
 
 from typing import Optional
 from pydantic import BaseModel
-
-
-WEB_ROOT = "www"
-WEB_MOUNT = "/"
-DEFAULT_MODEL = "qwen2.5-coder"
-PROVIDER_REQUEST_PATH = "http://localhost:11434/api/generate"
 
 
 app = FastAPI()
@@ -49,9 +44,9 @@ class ChatResponse(BaseModel):
 
 
 @chat.wrap_provider()
-def ask_ollama(prompt, model=DEFAULT_MODEL):
+def ask_ollama(prompt, model=config.default_model):
     response = requests.post(
-        PROVIDER_REQUEST_PATH,
+        config.provider_request_path,
         json={
             "model": model,
             "prompt": prompt,
@@ -122,4 +117,8 @@ async def chat_(request: ChatRequest) -> ChatResponse:
     return resp
 
 
-app.mount('', StaticFiles(directory='www', html=True), name='web')
+app.mount(
+        config.web_mount,
+        StaticFiles(directory=config.web_root, html=True),
+        name=config.web_mount,
+        )
