@@ -17,26 +17,26 @@ _web_mount: str = "/"
 
 _default_model: str = "qwen2.5-coder"
 _provider_request_path: str = "http://127.0.0.1:11434/api/generate"
-_tts_daemon_path: str = "/tmp/pfpipes/tts-daemon"
 _tts_enabled: bool = True
+
+_platform_dirs = PlatformDirs(appname=_app_name, appauthor=_org_name)
+_data_root = Path(_platform_dirs.user_data_dir)
+_cache_root = Path(_platform_dirs.user_cache_dir)
+_config_dir = Path(_platform_dirs.user_config_dir)
+_tts_daemon_path: Path = _cache_root.parent / 'pfspeak' / 'daemon.pipe'
+_config_file = _config_dir / (_app_name + ".toml")
+
 
 _toml_template = (
 f"""#   pfchat.toml
 
 default_model = "{_default_model}"
 provider_request_path = "{_provider_request_path}"
-tts_daemon_path = "{_tts_daemon_path   }"
+tts_daemon_path = "{_tts_daemon_path}"
 tts_enabled = {'true' if _tts_enabled is True else 'false'}
 """
 )
 
-
-_platform_dirs = PlatformDirs(appname=_app_name, appauthor=_org_name)
-_data_root = Path(_platform_dirs.user_data_dir)
-_cache_root = Path(_platform_dirs.user_cache_dir)
-_config_dir = Path(_platform_dirs.user_config_dir)
-
-_config_file = _config_dir / (_app_name + ".toml")
 
 for app_dir in (_data_root, _config_dir, _cache_root):
     try:
